@@ -1,0 +1,31 @@
+{
+  "Version": 1,
+  "Hash": "pregTCYi9UyRFbClm+6MInr8XFVBizB7+P6ViJPVQbk=",
+  "Source": "routes.Server",
+  "BasePath": "_content/routes.Server",
+  "Mode": "Default",
+  "ManifestType": "Build",
+  "ReferencedProjectsConfiguration": [
+    {
+      "Identity": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.client\\routes.client.esproj",
+      "Version": 2,
+      "Source": "routes.client",
+      "GetPublishAssetsTargets": "GetCurrentProjectPublishStaticWebAssetItems",
+      "AdditionalPublishProperties": "",
+      "AdditionalPublishPropertiesToRemove": "WebPublishProfileFile;TargetFramework;RuntimeIdentifier;SelfContained",
+      "GetBuildAssetsTargets": "GetCurrentProjectBuildStaticWebAssetItems",
+      "AdditionalBuildProperties": "",
+      "AdditionalBuildPropertiesToRemove": "WebPublishProfileFile;TargetFramework;RuntimeIdentifier;SelfContained"
+    }
+  ],
+  "DiscoveryPatterns": [
+    {
+      "Name": "routes.Server\\wwwroot",
+      "Source": "routes.Server",
+      "ContentRoot": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\wwwroot\\",
+      "BasePath": "_content/routes.Server",
+      "Pattern": "**"
+    }
+  ],
+  "Assets": []
+}

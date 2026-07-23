@@ -1,0 +1,39 @@
+export interface PdvMarker {
+  pdv: string
+  latitude: number
+  longitude: number
+}
+
+export interface ExcelUploadResponse {
+  success: boolean
+  totalRecords: number
+  validRecords: number
+  invalidRecords: number
+  data: PdvMarker[]
+  error?: string
+}
+
+export interface DrawnRoute {
+  id: string
+  name: string
+  color: string
+  markers: PdvMarker[]
+  excludedMarkers: PdvMarker[]
+  path: RoutePoint[]
+  totalDistanceMeters: number
+  totalDurationSeconds: number
+}
+
+export interface RoutePoint {
+  latitude: number
+  longitude: number
+}
+
+export interface OptimizeRouteResponse {
+  success: boolean
+  orderedPdvs: PdvMarker[]
+  path: RoutePoint[]
+  totalDistanceMeters: number
+  totalDurationSeconds: number
+  error?: string
+}

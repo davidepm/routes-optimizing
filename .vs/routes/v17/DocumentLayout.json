@@ -1,0 +1,88 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{034C4A68-6CD3-48FA-AE5D-667C7BFFF132}|routes.client\\routes.client.esproj|c:\\users\\david_ics2czu\\source\\repos\\routes\\routes.client\\src\\services\\excelservice.ts||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}",
+      "RelativeMoniker": "D:0:0:{034C4A68-6CD3-48FA-AE5D-667C7BFFF132}|routes.client\\routes.client.esproj|solutionrelative:routes.client\\src\\services\\excelservice.ts||{0F2454B1-A556-402D-A7D0-1FDE7F99DEE0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{0D31E1AA-A5B6-480F-9B33-50A7AF45FB45}|routes.Server\\routes.Server.csproj|c:\\users\\david_ics2czu\\source\\repos\\routes\\routes.server\\controllers\\excelcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{0D31E1AA-A5B6-480F-9B33-50A7AF45FB45}|routes.Server\\routes.Server.csproj|solutionrelative:routes.server\\controllers\\excelcontroller.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{0D31E1AA-A5B6-480F-9B33-50A7AF45FB45}|routes.Server\\routes.Server.csproj|c:\\users\\david_ics2czu\\source\\repos\\routes\\routes.server\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}",
+      "RelativeMoniker": "D:0:0:{0D31E1AA-A5B6-480F-9B33-50A7AF45FB45}|routes.Server\\routes.Server.csproj|solutionrelative:routes.server\\appsettings.json||{90A6B3A7-C1A3-4009-A288-E2FF89E96FA0}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{0D31E1AA-A5B6-480F-9B33-50A7AF45FB45}|routes.Server\\routes.Server.csproj|c:\\users\\david_ics2czu\\source\\repos\\routes\\routes.server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{0D31E1AA-A5B6-480F-9B33-50A7AF45FB45}|routes.Server\\routes.Server.csproj|solutionrelative:routes.server\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 3,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "appsettings.json",
+              "DocumentMoniker": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\appsettings.json",
+              "RelativeDocumentMoniker": "routes.Server\\appsettings.json",
+              "ToolTip": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\appsettings.json",
+              "RelativeToolTip": "routes.Server\\appsettings.json",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001642|",
+              "WhenOpened": "2026-07-15T15:59:42.611Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\Program.cs",
+              "RelativeDocumentMoniker": "routes.Server\\Program.cs",
+              "ToolTip": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\Program.cs",
+              "RelativeToolTip": "routes.Server\\Program.cs",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-15T15:59:33.486Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "ExcelController.cs",
+              "DocumentMoniker": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\Controllers\\ExcelController.cs",
+              "RelativeDocumentMoniker": "routes.Server\\Controllers\\ExcelController.cs",
+              "ToolTip": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.Server\\Controllers\\ExcelController.cs",
+              "RelativeToolTip": "routes.Server\\Controllers\\ExcelController.cs",
+              "ViewState": "AQIAAAYAAAAAAAAAAAAAABEAAAAcAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-15T15:40:02.836Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "excelService.ts",
+              "DocumentMoniker": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.client\\src\\services\\excelService.ts",
+              "RelativeDocumentMoniker": "routes.client\\src\\services\\excelService.ts",
+              "ToolTip": "C:\\Users\\david_ics2czu\\source\\repos\\routes\\routes.client\\src\\services\\excelService.ts",
+              "RelativeToolTip": "routes.client\\src\\services\\excelService.ts",
+              "ViewState": "AQIAAAAAAAAAAAAAAAAAABYAAAABAAAA",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003213|",
+              "WhenOpened": "2026-07-15T15:39:55.428Z",
+              "EditorCaption": ""
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
