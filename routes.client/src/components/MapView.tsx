@@ -176,17 +176,17 @@ function createManualRouteId() {
   return `manual-${crypto.randomUUID()}`
 }
 
-function isManualRoute(routeId: string) {
-  return routeId.startsWith('manual-')
-}
-
 function getUnassignedMarkers(markers: PdvMarker[], routes: DrawnRoute[]) {
   const assignedMarkerKeys = new Set(routes.flatMap((route) => route.markers.map(getMarkerKey)))
   return markers.filter((marker) => !assignedMarkerKeys.has(getMarkerKey(marker)))
 }
 
-function mergeDetachedRoutes(existingRoutes: DrawnRoute[], drawnRoutes: DrawnRoute[]) {
-  return [...existingRoutes.filter((route) => isManualRoute(route.id)), ...drawnRoutes]
+function getDrawnLayerIds(drawnItems: L.FeatureGroup) {
+  return new Set(
+    drawnItems
+      .getLayers()
+      .map((layer) => String(L.stamp(layer))),
+  )
 }
 
 function hasSameMarkerSet(left: PdvMarker[], right: PdvMarker[]) {
@@ -727,6 +727,7 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
       }
 
       const routeDrafts = buildRouteDrafts(markersRef.current, drawnItems, routesRef.current)
+      const drawnLayerIds = getDrawnLayerIds(drawnItems)
       const generation = requestGenerationRef.current + 1
       requestGenerationRef.current = generation
       optimizationAbortRef.current?.abort()
@@ -751,7 +752,10 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
         return
       }
 
-      const mergedRoutes = mergeDetachedRoutes(routesRef.current, nextRoutes)
+      const mergedRoutes = [
+        ...routesRef.current.filter((route) => !drawnLayerIds.has(route.id)),
+        ...nextRoutes,
+      ]
       syncRouteStyles(mergedRoutes, drawnItems)
       startTransition(() => {
         onRoutesChangeRef.current?.(mergedRoutes)
@@ -810,7 +814,8 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
   useEffect(() => {
     const drawnItems = drawnItemsRef.current
 
-    if (drawnItems) {
+    if (drawnItems && drawnItems.getLayers().length > 0) {
+      const drawnLayerIds = getDrawnLayerIds(drawnItems)
       const generation = requestGenerationRef.current + 1
       requestGenerationRef.current = generation
       optimizationAbortRef.current?.abort()
@@ -838,7 +843,10 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
           return
         }
 
-        const mergedRoutes = mergeDetachedRoutes(routesRef.current, nextRoutes)
+        const mergedRoutes = [
+          ...routesRef.current.filter((route) => !drawnLayerIds.has(route.id)),
+          ...nextRoutes,
+        ]
         syncRouteStyles(mergedRoutes, drawnItems)
         onRoutesChangeRef.current?.(mergedRoutes)
       })()

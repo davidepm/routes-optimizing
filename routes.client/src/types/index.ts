@@ -49,3 +49,14 @@ export interface OptimizeRouteResponse {
   totalDurationSeconds: number
   error?: string
 }
+
+export interface PersistedWorkspaceV1 {
+  version: 1
+  updatedAt: string
+  markers: PdvMarker[]
+  routes: DrawnRoute[]
+  activeRouteId: string
+  routeSearch: string
+  showUploadPanel: boolean
+  showInfoPanel: boolean
+}

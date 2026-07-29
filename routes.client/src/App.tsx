@@ -5,8 +5,11 @@ import { MapView } from './components/MapView'
 import { FileSummaryPanel } from './components/FileSummaryPanel'
 import { RoutesInfoPanel, RoutesListPanel } from './components/RoutesPanel'
 import { optimizeRoute } from './services/routesService'
+import { loadWorkspace, saveWorkspace } from './services/workspaceStorage'
 import type { DrawnRoute, MapFocusRequest, PdvMarker } from './types'
 import './App.css'
+
+const WORKSPACE_SAVE_DEBOUNCE_MS = 500
 
 function getMarkerKey(marker: PdvMarker) {
   return `${marker.pdv}-${marker.latitude}-${marker.longitude}`
@@ -52,17 +55,18 @@ async function recalculateRoute(route: DrawnRoute, nextMarkers: PdvMarker[], nex
 }
 
 function App() {
+  const [markers, setMarkers] = useState<PdvMarker[]>([])
   const [routes, setRoutes] = useState<DrawnRoute[]>([])
   const [activeRouteId, setActiveRouteId] = useState('')
   const [routeSearch, setRouteSearch] = useState('')
   const [showUploadPanel, setShowUploadPanel] = useState(true)
   const [showInfoPanel, setShowInfoPanel] = useState(true)
   const [mapFocusRequest, setMapFocusRequest] = useState<MapFocusRequest | null>(null)
+  const [isWorkspaceReady, setIsWorkspaceReady] = useState(false)
   const {
     selectedFile,
     loading,
     uploadResult,
-    markers,
     error,
     setSelectedFile,
     handleUpload,
@@ -72,19 +76,54 @@ function App() {
     () => routes.filter((route) => getRoutePdvCount(route) > 0),
     [routes],
   )
+  const activeRoute = visibleRoutes.find((route) => route.id === activeRouteId) ?? visibleRoutes[0] ?? null
+  const resolvedActiveRouteId = activeRoute?.id ?? ''
 
   useEffect(() => {
-    if (visibleRoutes.length === 0) {
-      setActiveRouteId('')
-      return
+    let isCancelled = false
+
+    void loadWorkspace().then((workspace) => {
+      if (isCancelled) {
+        return
+      }
+
+      if (workspace) {
+        setMarkers(workspace.markers)
+        setRoutes(workspace.routes)
+        setActiveRouteId(workspace.activeRouteId)
+        setRouteSearch(workspace.routeSearch)
+        setShowUploadPanel(workspace.showUploadPanel)
+        setShowInfoPanel(workspace.showInfoPanel)
+      }
+
+      setIsWorkspaceReady(true)
+    })
+
+    return () => {
+      isCancelled = true
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!isWorkspaceReady) {
+      return undefined
     }
 
-    if (!visibleRoutes.some((route) => route.id === activeRouteId)) {
-      setActiveRouteId(visibleRoutes[0].id)
-    }
-  }, [activeRouteId, visibleRoutes])
+    const timeoutId = window.setTimeout(() => {
+      void saveWorkspace({
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        markers,
+        routes,
+        activeRouteId: resolvedActiveRouteId,
+        routeSearch,
+        showUploadPanel,
+        showInfoPanel,
+      })
+    }, WORKSPACE_SAVE_DEBOUNCE_MS)
 
-  const activeRoute = visibleRoutes.find((route) => route.id === activeRouteId) ?? visibleRoutes[0] ?? null
+    return () => window.clearTimeout(timeoutId)
+  }, [isWorkspaceReady, markers, resolvedActiveRouteId, routeSearch, routes, showInfoPanel, showUploadPanel])
 
   const requestRouteFocus = (routeId: string) => {
     setActiveRouteId(routeId)
@@ -105,6 +144,20 @@ function App() {
 
   const handleRoutesChange = (updatedRoutes: DrawnRoute[]) => {
     setRoutes(updatedRoutes)
+  }
+
+  const handleExcelUpload = async () => {
+    const result = await handleUpload()
+
+    if (!result?.success) {
+      return
+    }
+
+    setMarkers(result.data)
+    setRoutes([])
+    setActiveRouteId('')
+    setRouteSearch('')
+    setMapFocusRequest(null)
   }
 
   const handleRouteUpdate = (routeId: string, updates: Partial<Pick<DrawnRoute, 'name' | 'color'>>) => {
@@ -174,11 +227,11 @@ function App() {
             error={error}
             collapsed={false}
             onFileChange={setSelectedFile}
-            onUpload={handleUpload}
+            onUpload={handleExcelUpload}
             onShowPpvs={() => {}}
           />
           <FileSummaryPanel
-            totalRows={uploadResult?.totalRecords ?? 0}
+            totalRows={uploadResult?.totalRecords ?? markers.length}
             collapsed={false}
           />
         </div>
