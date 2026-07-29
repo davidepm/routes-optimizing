@@ -9,6 +9,7 @@ namespace routes.Server.Services
 
         private static readonly string[] RequiredColumns = ["pdv", "latitud", "longitud"];
 
+        // Lee y valida el Excel de PDV; lo llama `routes.Server/Controllers/ExcelController.cs`.
         public ExcelUploadResponse ProcessFile(IFormFile file)
         {
             var response = new ExcelUploadResponse();
@@ -95,6 +96,7 @@ namespace routes.Server.Services
             return response;
         }
 
+        // Ubica las columnas requeridas por encabezado; usado internamente por `ProcessFile`.
         private static ColumnMapping? BuildColumnMap(OfficeOpenXml.ExcelWorksheet worksheet)
         {
             var headerRow = 1;

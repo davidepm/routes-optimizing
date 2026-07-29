@@ -9,6 +9,7 @@ interface RoutesListPanelProps {
   collapsed?: boolean
   onRouteChange: (routeId: string) => void
   onSearchChange: (term: string) => void
+  onMarkerFocus: (marker: PdvMarker) => void
   onRouteMarkerToggle: (routeId: string, marker: PdvMarker) => Promise<void>
 }
 
@@ -72,6 +73,7 @@ export function RoutesListPanel({
   collapsed = false,
   onRouteChange,
   onSearchChange,
+  onMarkerFocus,
   onRouteMarkerToggle,
 }: RoutesListPanelProps) {
   const availableRoutes = useAvailableRoutes(routes)
@@ -151,26 +153,40 @@ export function RoutesListPanel({
                       <td>{marker.pdv}</td>
                       <td>{isActive ? 'En ruta' : 'Fuera'}</td>
                       <td>
-                        <button
-                          type="button"
-                          className={`routes-card__action ${isActive ? 'is-remove' : 'is-add'}`}
-                          disabled={isPending || !activeRoute}
-                          onClick={async () => {
-                            if (!activeRoute) {
-                              return
-                            }
+                        <div className="routes-card__table-actions">
+                          <button
+                            type="button"
+                            className="routes-card__icon-action"
+                            aria-label={`Ver ${marker.pdv} en el mapa`}
+                            title={`Ver ${marker.pdv} en el mapa`}
+                            onClick={() => onMarkerFocus(marker)}
+                          >
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M12 21s6-5.46 6-11a6 6 0 1 0-12 0c0 5.54 6 11 6 11Z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                              <circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.8" />
+                            </svg>
+                          </button>
+                          <button
+                            type="button"
+                            className={`routes-card__action ${isActive ? 'is-remove' : 'is-add'}`}
+                            disabled={isPending || !activeRoute}
+                            onClick={async () => {
+                              if (!activeRoute) {
+                                return
+                              }
 
-                            setPendingMarkerKey(markerKey)
+                              setPendingMarkerKey(markerKey)
 
-                            try {
-                              await onRouteMarkerToggle(activeRoute.id, marker)
-                            } finally {
-                              setPendingMarkerKey((current) => (current === markerKey ? null : current))
-                            }
-                          }}
-                        >
-                          {isPending ? 'Procesando...' : isActive ? 'Quitar' : 'Agregar'}
-                        </button>
+                              try {
+                                await onRouteMarkerToggle(activeRoute.id, marker)
+                              } finally {
+                                setPendingMarkerKey((current) => (current === markerKey ? null : current))
+                              }
+                            }}
+                          >
+                            {isPending ? 'Procesando...' : isActive ? 'Quitar' : 'Agregar'}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   )})}

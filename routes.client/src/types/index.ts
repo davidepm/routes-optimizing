@@ -29,6 +29,18 @@ export interface RoutePoint {
   longitude: number
 }
 
+export type MapFocusRequest =
+  | {
+      kind: 'route'
+      routeId: string
+      requestId: number
+    }
+  | {
+      kind: 'marker'
+      marker: PdvMarker
+      requestId: number
+    }
+
 export interface OptimizeRouteResponse {
   success: boolean
   orderedPdvs: PdvMarker[]

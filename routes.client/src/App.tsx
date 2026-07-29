@@ -5,7 +5,7 @@ import { MapView } from './components/MapView'
 import { FileSummaryPanel } from './components/FileSummaryPanel'
 import { RoutesInfoPanel, RoutesListPanel } from './components/RoutesPanel'
 import { optimizeRoute } from './services/routesService'
-import type { DrawnRoute, PdvMarker } from './types'
+import type { DrawnRoute, MapFocusRequest, PdvMarker } from './types'
 import './App.css'
 
 function getMarkerKey(marker: PdvMarker) {
@@ -57,6 +57,7 @@ function App() {
   const [routeSearch, setRouteSearch] = useState('')
   const [showUploadPanel, setShowUploadPanel] = useState(true)
   const [showInfoPanel, setShowInfoPanel] = useState(true)
+  const [mapFocusRequest, setMapFocusRequest] = useState<MapFocusRequest | null>(null)
   const {
     selectedFile,
     loading,
@@ -84,6 +85,23 @@ function App() {
   }, [activeRouteId, visibleRoutes])
 
   const activeRoute = visibleRoutes.find((route) => route.id === activeRouteId) ?? visibleRoutes[0] ?? null
+
+  const requestRouteFocus = (routeId: string) => {
+    setActiveRouteId(routeId)
+    setMapFocusRequest((current) => ({
+      kind: 'route',
+      routeId,
+      requestId: (current?.requestId ?? 0) + 1,
+    }))
+  }
+
+  const requestMarkerFocus = (marker: PdvMarker) => {
+    setMapFocusRequest((current) => ({
+      kind: 'marker',
+      marker,
+      requestId: (current?.requestId ?? 0) + 1,
+    }))
+  }
 
   const handleRoutesChange = (updatedRoutes: DrawnRoute[]) => {
     setRoutes(updatedRoutes)
@@ -166,22 +184,30 @@ function App() {
         </div>
       </div>
 
-      <MapView markers={markers} cluster routes={routes} activeRouteId={activeRoute?.id ?? ''} onRoutesChange={handleRoutesChange} />
+      <MapView
+        markers={markers}
+        cluster
+        routes={routes}
+        activeRouteId={activeRoute?.id ?? ''}
+        focusRequest={mapFocusRequest}
+        onRoutesChange={handleRoutesChange}
+      />
       <div className="routes-sidebar">
         <RoutesListPanel
           routes={visibleRoutes}
           activeRouteId={activeRoute?.id ?? ''}
           searchTerm={routeSearch}
           collapsed={!showInfoPanel}
-          onRouteChange={setActiveRouteId}
+          onRouteChange={requestRouteFocus}
           onSearchChange={setRouteSearch}
+          onMarkerFocus={requestMarkerFocus}
           onRouteMarkerToggle={handleRouteMarkerToggle}
         />
         <RoutesInfoPanel
           routes={visibleRoutes}
           activeRouteId={activeRoute?.id ?? ''}
           collapsed={!showInfoPanel}
-          onRouteChange={setActiveRouteId}
+          onRouteChange={requestRouteFocus}
           onRouteUpdate={handleRouteUpdate}
           onRouteDelete={handleRouteDelete}
         />

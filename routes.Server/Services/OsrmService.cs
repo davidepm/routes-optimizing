@@ -16,6 +16,7 @@ namespace routes.Server.Services
         private readonly MemoryCacheEntryOptions _cacheEntryOptions;
         private readonly RouteOptimizationCriterion _optimizationCriterion;
 
+        // Inicializa el cliente OSRM y la caché; se registra desde `routes.Server/Program.cs` con `AddHttpClient<OsrmService>()`.
         public OsrmService(HttpClient httpClient, IMemoryCache cache, IOptions<OsrmOptions> options)
         {
             _httpClient = httpClient;
@@ -38,6 +39,7 @@ namespace routes.Server.Services
             _httpClient.Timeout = TimeSpan.FromSeconds(Math.Max(5, resolvedOptions.TimeoutSeconds));
         }
 
+        // Optimiza el orden de los PDV y calcula distancia/duración; lo llama `routes.Server/Controllers/RoutesController.cs`.
         public async Task<OptimizedRouteResponse> OptimizeRouteAsync(IReadOnlyList<PdvDto> pdvs, PdvDto? startMarker = null, int? startIndex = null, CancellationToken cancellationToken = default)
         {
             if (pdvs.Count == 0)
@@ -90,6 +92,7 @@ namespace routes.Server.Services
             }
         }
 
+        // Resuelve el punto de inicio con `startIndex`, `startMarker` o un índice aleatorio; usado por `OptimizeRouteAsync`.
         private static int ResolveStartIndex(IReadOnlyList<PdvDto> pdvs, PdvDto? startMarker, int? startIndex)
         {
             if (startIndex is >= 0 && startIndex < pdvs.Count)
@@ -110,6 +113,7 @@ namespace routes.Server.Services
             return index >= 0 ? index : Random.Shared.Next(pdvs.Count);
         }
 
+        // Obtiene la matriz OSRM con cache y fallback estimado; usado internamente por `OptimizeRouteAsync`.
         private async Task<OsrmMatrix> GetMatrixAsync(IReadOnlyList<Coordinate> coordinates, CancellationToken cancellationToken)
         {
             var coordinatePath = BuildCoordinatePath(coordinates);
@@ -155,6 +159,7 @@ namespace routes.Server.Services
             }
         }
 
+        // Intenta traer la geometría completa de la ruta; usado internamente por `OptimizeRouteAsync`.
         private async Task<OsrmRouteResult?> TryGetRouteAsync(IReadOnlyList<PdvDto> orderedPdvs, CancellationToken cancellationToken)
         {
             try
@@ -202,6 +207,7 @@ namespace routes.Server.Services
             }
         }
 
+        // Construye el orden de visita con heurística de vecino más cercano; usado por `OptimizeRouteAsync`.
         private List<int> BuildNearestNeighborOrder(OsrmMatrix matrix, IReadOnlyList<Coordinate> coordinates, int startIndex)
         {
             var remaining = new HashSet<int>(Enumerable.Range(0, coordinates.Count));
@@ -225,6 +231,7 @@ namespace routes.Server.Services
             return ordered;
         }
 
+        // Calcula el costo entre dos puntos según el criterio elegido; usado por `BuildNearestNeighborOrder`.
         private double GetLegScore(OsrmMatrix matrix, int fromIndex, int toIndex, IReadOnlyList<Coordinate> coordinates, RouteOptimizationCriterion criterion)
         {
             var primary = criterion == RouteOptimizationCriterion.Distance
@@ -248,6 +255,7 @@ namespace routes.Server.Services
             return HaversineDistanceMeters(coordinates[fromIndex], coordinates[toIndex]);
         }
 
+        // Suma distancia y duración de la ruta ordenada; usado por `OptimizeRouteAsync`.
         private (double DistanceMeters, double DurationSeconds) CalculateTotals(OsrmMatrix matrix, IReadOnlyList<int> orderedIndices)
         {
             double distanceMeters = 0;
@@ -266,6 +274,7 @@ namespace routes.Server.Services
             return (distanceMeters, durationSeconds);
         }
 
+        // Calcula distancia en línea recta entre dos coordenadas; usado como fallback interno.
         private static double HaversineDistanceMeters(Coordinate start, Coordinate end)
         {
             const double earthRadiusMeters = 6_371_000;
@@ -283,18 +292,22 @@ namespace routes.Server.Services
             return earthRadiusMeters * c;
         }
 
+        // Convierte grados a radianes; usado por `HaversineDistanceMeters`.
         private static double DegreesToRadians(double degrees) => degrees * (Math.PI / 180.0);
 
+        // Arma el tramo de coordenadas para la URL OSRM; usado por las llamadas HTTP de la clase.
         private static string BuildCoordinatePath(IEnumerable<Coordinate> coordinates)
         {
             return string.Join(';', coordinates.Select(c => c.ToOsrmToken()));
         }
 
+        // Detecta si la URL de coordenadas supera el límite permitido por OSRM; usado internamente.
         private static bool IsCoordinatePathTooLong(string coordinatePath)
         {
             return coordinatePath.Length > MaxOsrmCoordinatePathLength;
         }
 
+        // Decide si un error de OSRM debe caer a matriz estimada; usado por `GetMatrixAsync`.
         private static bool ShouldFallbackToEstimatedMatrix(Exception exception)
         {
             if (exception is UriFormatException)
@@ -311,6 +324,7 @@ namespace routes.Server.Services
             return false;
         }
 
+        // Construye una matriz estimada cuando OSRM no responde o la URL es demasiado larga; usado por `GetMatrixAsync`.
         private static OsrmMatrix BuildFallbackMatrix(IReadOnlyList<Coordinate> coordinates)
         {
             var distances = new List<List<double?>>(coordinates.Count);
@@ -345,6 +359,7 @@ namespace routes.Server.Services
             };
         }
 
+        // Estima duración a partir de distancia con una velocidad promedio fija; usado en el fallback.
         private static double EstimateDurationSeconds(double distanceMeters)
         {
             const double averageSpeedMetersPerSecond = 11.11111111111111;
@@ -353,6 +368,7 @@ namespace routes.Server.Services
 
         private sealed record Coordinate(double Latitude, double Longitude)
         {
+            // Devuelve el formato `lon,lat` que espera OSRM; usado por `BuildCoordinatePath`.
             public string ToOsrmToken() => $"{Longitude.ToString(System.Globalization.CultureInfo.InvariantCulture)},{Latitude.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         }
 

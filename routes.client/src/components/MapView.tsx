@@ -7,7 +7,7 @@ import 'leaflet-draw/dist/leaflet.draw-src.js'
 import markerIcon2xUrl from 'leaflet/dist/images/marker-icon-2x.png'
 import markerIconUrl from 'leaflet/dist/images/marker-icon.png'
 import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png'
-import type { DrawnRoute, PdvMarker } from '../types'
+import type { DrawnRoute, MapFocusRequest, PdvMarker } from '../types'
 import { getDefaultRouteName, getRouteColor } from '../utils/routes'
 import { optimizeRoute } from '../services/routesService'
 
@@ -16,6 +16,7 @@ interface MapViewProps {
   cluster?: boolean
   routes: DrawnRoute[]
   activeRouteId?: string
+  focusRequest?: MapFocusRequest | null
   onRoutesChange?: (routes: DrawnRoute[]) => void
 }
 
@@ -50,6 +51,51 @@ function FitBounds({ markers }: { markers: PdvMarker[] }) {
       fitted.current = false
     }
   }, [bounds, map])
+
+  return null
+}
+
+function getRouteFocusPoints(route: DrawnRoute) {
+  const markerPoints = [...route.markers, ...route.excludedMarkers].map(
+    (marker) => [marker.latitude, marker.longitude] as [number, number],
+  )
+
+  if (route.path.length > 1) {
+    return [...markerPoints, ...route.path.map((point) => [point.latitude, point.longitude] as [number, number])]
+  }
+
+  return markerPoints
+}
+
+function FocusMapTarget({ routes, focusRequest }: { routes: DrawnRoute[]; focusRequest?: MapFocusRequest | null }) {
+  const map = useMap()
+
+  useEffect(() => {
+    if (!focusRequest) {
+      return
+    }
+
+    if (focusRequest.kind === 'marker') {
+      const { latitude, longitude } = focusRequest.marker
+      map.flyTo([latitude, longitude], Math.max(map.getZoom(), 16), { animate: true })
+      return
+    }
+
+    const route = routes.find((item) => item.id === focusRequest.routeId)
+    if (!route) {
+      return
+    }
+
+    const points = getRouteFocusPoints(route)
+    if (points.length > 1) {
+      map.fitBounds(points, { padding: [60, 60] })
+      return
+    }
+
+    if (points.length === 1) {
+      map.flyTo(points[0], Math.max(map.getZoom(), 15), { animate: true })
+    }
+  }, [focusRequest, map, routes])
 
   return null
 }
@@ -808,7 +854,7 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
   return null
 }
 
-function MapViewComponent({ markers, cluster = true, routes, onRoutesChange }: MapViewProps) {
+function MapViewComponent({ markers, cluster = true, routes, focusRequest, onRoutesChange }: MapViewProps) {
   const restartGenerationRef = useRef(0)
   const restartAbortRef = useRef<AbortController | null>(null)
   const createGenerationRef = useRef(0)
@@ -908,6 +954,7 @@ function MapViewComponent({ markers, cluster = true, routes, onRoutesChange }: M
       />
 
       <FitBounds markers={markers} />
+      <FocusMapTarget routes={routes} focusRequest={focusRequest} />
 
       <MarkerLayer
         markers={markers}

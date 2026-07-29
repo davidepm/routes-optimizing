@@ -51,3 +51,4 @@ C:\Users\david_ics2czu\AppData\Local\Temp\opencode\routes-server-build\routes.Se
 C:\Users\david_ics2czu\AppData\Local\Temp\opencode\routes-server-build\routes.Server.dll
 C:\Users\david_ics2czu\AppData\Local\Temp\opencode\routes-server-build\routes.Server.pdb
 C:\Users\david_ics2czu\AppData\Local\Temp\opencode\routes-server-build\routes.Server.exe
+C:\Users\david_ics2czu\source\repos\routes\routes.Server\obj\Debug\net8.0\routes.Server.sourcelink.json
