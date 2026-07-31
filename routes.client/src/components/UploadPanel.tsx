@@ -1,13 +1,27 @@
-import type { ChangeEvent } from 'react'
+import { useEffect, useRef, type ChangeEvent } from 'react'
 
 interface UploadPanelProps {
   selectedFile: File | null
   loading: boolean
   markersCount: number
+  layers: Array<{
+    id: string
+    name: string
+    createdAt: string
+    visible: boolean
+    active: boolean
+    color: string
+    pdvCount: number
+    routeCount: number
+  }>
   error: string | null
   collapsed?: boolean
   onFileChange: (file: File | null) => void
   onUpload: () => void
+  onActiveLayerChange: (layerId: string) => void
+  onLayerVisibilityChange: (layerId: string, visible: boolean) => void
+  onLayerColorChange: (layerId: string, color: string) => void
+  onLayerDelete: (layerId: string) => void
   onShowPpvs: () => void
 }
 
@@ -15,18 +29,37 @@ export function UploadPanel({
   selectedFile,
   loading,
   markersCount,
+  layers,
   error,
   collapsed = false,
   onFileChange,
   onUpload,
+  onActiveLayerChange,
+  onLayerVisibilityChange,
+  onLayerColorChange,
+  onLayerDelete,
   onShowPpvs,
 }: UploadPanelProps) {
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null
     onFileChange(file)
   }
 
+  useEffect(() => {
+    if (!selectedFile && fileInputRef.current) {
+      fileInputRef.current.value = ''
+    }
+  }, [selectedFile])
+
   const hasMarkers = markersCount > 0
+  const formatLayerDate = (value: string) => new Intl.DateTimeFormat('es', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(value))
 
   return (
     <div className={`upload-panel ${collapsed ? 'is-hidden' : ''}`}>
@@ -35,6 +68,7 @@ export function UploadPanel({
       <div className="upload-panel__section">
         <input
           type="file"
+          ref={fileInputRef}
           accept=".xls,.xlsx"
           onChange={handleFileChange}
           disabled={loading}
@@ -74,7 +108,77 @@ export function UploadPanel({
         <div className="upload-panel__loading">Procesando archivo...</div>
       )}
 
-      {!selectedFile && !loading && !error && (
+      {layers.length > 0 ? (
+        <div className="upload-panel__layers" aria-label="Capas cargadas">
+          <div className="upload-panel__layers-header">
+            <span>Capas</span>
+            <strong>{layers.length}</strong>
+          </div>
+
+          <div className="upload-panel__table-wrap">
+            <table className="upload-panel__table">
+              <thead>
+                <tr>
+                  <th>Ver</th>
+                  <th>Activa</th>
+                  <th>Color</th>
+                  <th>Excel</th>
+                  <th>PDV</th>
+                  <th>Rutas</th>
+                  <th />
+                </tr>
+              </thead>
+              <tbody>
+                {layers.map((layer) => (
+                  <tr key={layer.id} className={layer.visible ? '' : 'upload-panel__row--muted'}>
+                    <td>
+                      <input
+                        type="checkbox"
+                        checked={layer.visible}
+                        aria-label={`Mostrar ${layer.name}`}
+                        onChange={(event) => onLayerVisibilityChange(layer.id, event.target.checked)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="radio"
+                        name="active-layer"
+                        checked={layer.active}
+                        aria-label={`Usar ${layer.name} para crear rutas`}
+                        onChange={() => onActiveLayerChange(layer.id)}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="color"
+                        value={layer.color}
+                        className="upload-panel__color"
+                        aria-label={`Color de ${layer.name}`}
+                        onChange={(event) => onLayerColorChange(layer.id, event.target.value)}
+                      />
+                    </td>
+                    <td>
+                      <span className="upload-panel__layer-name" title={layer.name}>{layer.name}</span>
+                      <span className="upload-panel__layer-date">{formatLayerDate(layer.createdAt)}</span>
+                    </td>
+                    <td>{layer.pdvCount}</td>
+                    <td>{layer.routeCount}</td>
+                    <td>
+                      <button
+                        type="button"
+                        className="upload-panel__delete"
+                        onClick={() => onLayerDelete(layer.id)}
+                      >
+                        Eliminar
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : !selectedFile && !loading && !error && (
         <div className="upload-panel__empty">
           Carga un archivo Excel para ver los PDV en el mapa.
         </div>

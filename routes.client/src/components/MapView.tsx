@@ -4,9 +4,6 @@ import L from 'leaflet'
 import Supercluster from 'supercluster'
 import Swal from 'sweetalert2'
 import 'leaflet-draw/dist/leaflet.draw-src.js'
-import markerIcon2xUrl from 'leaflet/dist/images/marker-icon-2x.png'
-import markerIconUrl from 'leaflet/dist/images/marker-icon.png'
-import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png'
 import type { DrawnRoute, MapFocusRequest, PdvMarker } from '../types'
 import { getDefaultRouteName, getRouteColor } from '../utils/routes'
 import { optimizeRoute } from '../services/routesService'
@@ -15,7 +12,10 @@ interface MapViewProps {
   markers: PdvMarker[]
   cluster?: boolean
   routes: DrawnRoute[]
+  allRoutes?: DrawnRoute[]
+  activeLayerId?: string
   activeRouteId?: string
+  fitBoundsKey?: number
   focusRequest?: MapFocusRequest | null
   onRoutesChange?: (routes: DrawnRoute[]) => void
 }
@@ -24,12 +24,13 @@ interface RouteDraft {
   id: string
   name: string
   color: string
+  layerIds?: string[]
   markers: PdvMarker[]
   excludedMarkers: PdvMarker[]
   existingRoute?: DrawnRoute
 }
 
-function FitBounds({ markers }: { markers: PdvMarker[] }) {
+function FitBounds({ markers, fitBoundsKey }: { markers: PdvMarker[]; fitBoundsKey: number }) {
   const map = useMap()
   const fitted = useRef(false)
   const bounds = useMemo(
@@ -39,7 +40,7 @@ function FitBounds({ markers }: { markers: PdvMarker[] }) {
 
   useEffect(() => {
     fitted.current = false
-  }, [markers])
+  }, [fitBoundsKey])
 
   useEffect(() => {
     if (bounds.length > 0 && !fitted.current) {
@@ -47,10 +48,7 @@ function FitBounds({ markers }: { markers: PdvMarker[] }) {
       fitted.current = true
     }
 
-    if (bounds.length === 0) {
-      fitted.current = false
-    }
-  }, [bounds, map])
+  }, [bounds, fitBoundsKey, map])
 
   return null
 }
@@ -120,15 +118,19 @@ function createClusterIcon(count: string | number) {
   })
 }
 
-const defaultMarkerIcon = L.icon({
-  iconUrl: markerIconUrl,
-  iconRetinaUrl: markerIcon2xUrl,
-  shadowUrl: markerShadowUrl,
-  iconSize: [25, 41],
-  iconAnchor: [12, 41],
-  popupAnchor: [1, -34],
-  shadowSize: [41, 41],
-})
+function createLayerMarkerIcon(color: string) {
+  return L.divIcon({
+    html: `
+      <svg width="30" height="42" viewBox="0 0 34 46" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M17 2C10.37 2 5 7.37 5 14c0 8.57 12 30 12 30s12-21.43 12-30C29 7.37 23.63 2 17 2Z" fill="${color}" stroke="white" stroke-width="2"/>
+        <circle cx="17" cy="14" r="6.5" fill="white" fill-opacity="0.88"/>
+      </svg>
+    `,
+    className: 'layer-marker-icon',
+    iconSize: L.point(30, 42),
+    iconAnchor: [15, 40],
+  })
+}
 
 function createRouteMarkerIcon(color: string, label: number) {
   return L.divIcon({
@@ -147,6 +149,19 @@ function createRouteMarkerIcon(color: string, label: number) {
 
 function getMarkerKey(marker: PdvMarker) {
   return `${marker.pdv}-${marker.latitude}-${marker.longitude}`
+}
+
+function hydrateOptimizedMarkers(orderedMarkers: PdvMarker[], sourceMarkers: PdvMarker[]) {
+  const sourceMarkersByKey = new Map(sourceMarkers.map((marker) => [getMarkerKey(marker), marker]))
+
+  return orderedMarkers.map((marker) => ({
+    ...sourceMarkersByKey.get(getMarkerKey(marker)),
+    ...marker,
+  }))
+}
+
+function getMarkerLayerIds(markers: PdvMarker[]) {
+  return [...new Set(markers.map((marker) => marker.layerId).filter((layerId): layerId is string => Boolean(layerId)))]
 }
 
 function isAbortError(error: unknown) {
@@ -213,6 +228,9 @@ function FreeMarkerPopup({ marker, onStartRoute }: FreeMarkerPopupProps) {
       <strong>{marker.pdv}</strong>
       <span>Lat: {marker.latitude}</span>
       <span>Lng: {marker.longitude}</span>
+      {marker.layerNames && marker.layerNames.length > 0 && (
+        <span>Capas: {marker.layerNames.join(', ')}</span>
+      )}
       <button
         type="button"
         className="map-marker-popup__button"
@@ -246,6 +264,9 @@ function MarkerPopup({
       <span>Lat: {marker.latitude}</span>
       <span>Lng: {marker.longitude}</span>
       <span>Orden: {order}</span>
+      {marker.layerNames && marker.layerNames.length > 0 && (
+        <span>Capas: {marker.layerNames.join(', ')}</span>
+      )}
       <button
         type="button"
         className="map-marker-popup__button"
@@ -330,7 +351,8 @@ function buildRouteDrafts(markers: PdvMarker[], drawnItems: L.FeatureGroup, exis
     routes.push({
       id: routeId,
       name: existingRoute?.name ?? getDefaultRouteName(routes.length),
-      color: existingRoute?.color ?? getRouteColor(routes.length),
+      color: existingRoute?.color ?? partitionedSelection.markers[0]?.layerColor ?? getRouteColor(routes.length),
+      layerIds: existingRoute?.layerIds ?? getMarkerLayerIds(partitionedSelection.markers),
       markers: partitionedSelection.markers,
       excludedMarkers: partitionedSelection.excludedMarkers,
       existingRoute,
@@ -375,7 +397,7 @@ async function optimizeRouteDraft(route: RouteDraft, signal?: AbortSignal): Prom
 
   return {
     ...route,
-    markers: result.orderedPdvs,
+    markers: hydrateOptimizedMarkers(result.orderedPdvs, route.markers),
     excludedMarkers: route.excludedMarkers,
     path: result.path,
     totalDistanceMeters: result.totalDistanceMeters,
@@ -468,7 +490,7 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
             <Marker
               key={`${marker.pdv}-${index}`}
               position={[marker.latitude, marker.longitude]}
-              icon={defaultMarkerIcon}
+              icon={createLayerMarkerIcon(marker.layerColor ?? '#2563eb')}
             >
               <Popup>
                 <FreeMarkerPopup marker={marker} onStartRoute={onStartRoute} />
@@ -514,7 +536,7 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
           <Marker
             key={`${marker.pdv}-${marker.latitude}-${marker.longitude}`}
             position={[marker.latitude, marker.longitude]}
-            icon={defaultMarkerIcon}
+            icon={createLayerMarkerIcon(marker.layerColor ?? '#2563eb')}
           >
             <Popup>
               <FreeMarkerPopup marker={marker} onStartRoute={onStartRoute} />
@@ -552,9 +574,11 @@ function RouteLayer({ routes }: { routes: DrawnRoute[] }) {
 
 function RouteMarkerLayer({
   routes,
+  activeLayerId,
   onRestartRoute,
 }: {
   routes: DrawnRoute[]
+  activeLayerId?: string
   onRestartRoute: (routeId: string, startMarker: PdvMarker) => void
 }) {
   return (
@@ -564,8 +588,8 @@ function RouteMarkerLayer({
           <Marker
             key={`route-${route.id}-${marker.pdv}-${marker.latitude}-${marker.longitude}-${index}`}
             position={[marker.latitude, marker.longitude]}
-            icon={createRouteMarkerIcon(route.color, index + 1)}
-            zIndexOffset={1000 + index}
+            icon={createRouteMarkerIcon(marker.layerColor ?? route.color, index + 1)}
+            zIndexOffset={(route.layerIds?.includes(activeLayerId ?? '') ? 2000 : 1000) + index}
           >
             <Popup>
               <MarkerPopup
@@ -608,7 +632,7 @@ async function restartRouteOrder(
       item.id === routeId
         ? {
             ...item,
-            markers: result.orderedPdvs,
+            markers: hydrateOptimizedMarkers(result.orderedPdvs, route.markers),
             path: result.path,
             totalDistanceMeters: result.totalDistanceMeters,
             totalDurationSeconds: result.totalDurationSeconds,
@@ -674,16 +698,21 @@ async function createRouteFromMarker(
 
   const selectedMarkers = orderedAvailableResult.orderedPdvs.slice(0, requestedCount)
   const routeResult = await optimizeRoute(selectedMarkers, startMarker, signal)
+  const hydratedSelectedMarkers = hydrateOptimizedMarkers(selectedMarkers, availableMarkers)
+  const hydratedOrderedMarkers = routeResult.success
+    ? hydrateOptimizedMarkers(routeResult.orderedPdvs, hydratedSelectedMarkers)
+    : hydratedSelectedMarkers
 
   return {
     id: createManualRouteId(),
     name: getDefaultRouteName(routes.length),
-    color: getRouteColor(routes.length),
-    markers: routeResult.success ? routeResult.orderedPdvs : selectedMarkers,
+    color: startMarker.layerColor ?? hydratedSelectedMarkers[0]?.layerColor ?? getRouteColor(routes.length),
+    layerIds: getMarkerLayerIds(hydratedSelectedMarkers),
+    markers: hydratedOrderedMarkers,
     excludedMarkers: [],
     path: routeResult.success
       ? routeResult.path
-      : selectedMarkers.map((marker) => ({ latitude: marker.latitude, longitude: marker.longitude })),
+      : hydratedSelectedMarkers.map((marker) => ({ latitude: marker.latitude, longitude: marker.longitude })),
     totalDistanceMeters: routeResult.success ? routeResult.totalDistanceMeters : 0,
     totalDurationSeconds: routeResult.success ? routeResult.totalDurationSeconds : 0,
   } satisfies DrawnRoute
@@ -862,7 +891,8 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
   return null
 }
 
-function MapViewComponent({ markers, cluster = true, routes, focusRequest, onRoutesChange }: MapViewProps) {
+function MapViewComponent({ markers, cluster = true, routes, allRoutes, activeLayerId, fitBoundsKey = 0, focusRequest, onRoutesChange }: MapViewProps) {
+  const routeContext = allRoutes ?? routes
   const restartGenerationRef = useRef(0)
   const restartAbortRef = useRef<AbortController | null>(null)
   const createGenerationRef = useRef(0)
@@ -878,7 +908,7 @@ function MapViewComponent({ markers, cluster = true, routes, focusRequest, onRou
     await restartRouteOrder(
       routeId,
       startMarker,
-      routes,
+      routeContext,
       (updatedRoutes) => {
         if (generation === restartGenerationRef.current) {
           onRoutesChange?.(updatedRoutes)
@@ -924,7 +954,7 @@ function MapViewComponent({ markers, cluster = true, routes, focusRequest, onRou
           return
         }
 
-        onRoutesChange?.([...routes, nextRoute])
+        onRoutesChange?.([...routeContext, nextRoute])
       })
       .catch(async (error) => {
         if (isAbortError(error)) {
@@ -961,7 +991,7 @@ function MapViewComponent({ markers, cluster = true, routes, focusRequest, onRou
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
 
-      <FitBounds markers={markers} />
+      <FitBounds markers={markers} fitBoundsKey={fitBoundsKey} />
       <FocusMapTarget routes={routes} focusRequest={focusRequest} />
 
       <MarkerLayer
@@ -970,9 +1000,9 @@ function MapViewComponent({ markers, cluster = true, routes, focusRequest, onRou
         routes={routes}
         onStartRoute={handleStartRoute}
       />
-      <RouteMarkerLayer routes={routes} onRestartRoute={handleRestartRoute} />
+      <RouteMarkerLayer routes={routes} activeLayerId={activeLayerId} onRestartRoute={handleRestartRoute} />
       <RouteLayer routes={routes} />
-      <DrawSelectionControl markers={markers} routes={routes} onRoutesChange={onRoutesChange} />
+      <DrawSelectionControl markers={markers} routes={routeContext} onRoutesChange={onRoutesChange} />
     </MapContainer>
   )
 }

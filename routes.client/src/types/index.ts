@@ -2,6 +2,18 @@ export interface PdvMarker {
   pdv: string
   latitude: number
   longitude: number
+  layerId?: string
+  layerNames?: string[]
+  layerColor?: string
+}
+
+export interface ExcelLayer {
+  id: string
+  name: string
+  createdAt: string
+  visible: boolean
+  color: string
+  pdvKeys: string[]
 }
 
 export interface ExcelUploadResponse {
@@ -17,6 +29,8 @@ export interface DrawnRoute {
   id: string
   name: string
   color: string
+  visible?: boolean
+  layerIds?: string[]
   markers: PdvMarker[]
   excludedMarkers: PdvMarker[]
   path: RoutePoint[]
@@ -60,3 +74,18 @@ export interface PersistedWorkspaceV1 {
   showUploadPanel: boolean
   showInfoPanel: boolean
 }
+
+export interface PersistedWorkspaceV2 {
+  version: 2
+  updatedAt: string
+  markers: PdvMarker[]
+  layers: ExcelLayer[]
+  routes: DrawnRoute[]
+  activeLayerId?: string
+  activeRouteId: string
+  routeSearch: string
+  showUploadPanel: boolean
+  showInfoPanel: boolean
+}
+
+export type PersistedWorkspace = PersistedWorkspaceV1 | PersistedWorkspaceV2

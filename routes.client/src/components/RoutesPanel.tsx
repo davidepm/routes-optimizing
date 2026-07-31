@@ -19,6 +19,7 @@ interface RoutesInfoPanelProps {
   collapsed?: boolean
   onRouteChange: (routeId: string) => void
   onRouteUpdate: (routeId: string, updates: Partial<Pick<DrawnRoute, 'name' | 'color'>>) => void
+  onRouteVisibilityChange: (routeId: string, visible: boolean) => void
   onRouteDelete: (routeId: string) => void
 }
 
@@ -211,6 +212,7 @@ export function RoutesInfoPanel({
   collapsed = false,
   onRouteChange,
   onRouteUpdate,
+  onRouteVisibilityChange,
   onRouteDelete,
 }: RoutesInfoPanelProps) {
   const availableRoutes = useAvailableRoutes(routes)
@@ -251,7 +253,7 @@ export function RoutesInfoPanel({
             availableRoutes.map((route) => (
               <div
                 key={route.id}
-                className={`route-item ${route.id === activeRouteId ? 'is-active' : ''}`}
+                className={`route-item ${route.id === activeRouteId ? 'is-active' : ''} ${route.visible === false ? 'is-hidden-route' : ''}`}
                 role="button"
                 tabIndex={0}
                 onClick={() => onRouteChange(route.id)}
@@ -271,6 +273,16 @@ export function RoutesInfoPanel({
                 </div>
                 <div className="route-item__actions">
                   <span className="route-item__count">{route.markers.length + route.excludedMarkers.length}</span>
+                  <button
+                    type="button"
+                    className="route-item__visibility"
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onRouteVisibilityChange(route.id, route.visible === false)
+                    }}
+                  >
+                    {route.visible === false ? 'Mostrar' : 'Ocultar'}
+                  </button>
                   <button
                     type="button"
                     className="route-item__delete"

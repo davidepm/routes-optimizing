@@ -326,6 +326,10 @@
   box-shadow: inset 0 0 0 1px rgba(74, 144, 217, 0.18);
 }
 
+.route-item.is-hidden-route {
+  opacity: 0.62;
+}
+
 .route-item__swatch {
   width: 12px;
   height: 12px;
@@ -382,8 +386,18 @@
   cursor: pointer;
 }
 
+.route-item__visibility {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  cursor: pointer;
+}
+
 .file-summary {
-  width: 250px;
+  width: 420px;
   padding: 12px 14px;
   border: 1px solid rgba(15, 23, 42, 0.1);
   border-radius: 14px;
@@ -686,7 +700,7 @@
 
 .upload-panel {
   position: relative;
-  width: 250px;
+  width: 420px;
   background: rgba(255, 255, 255, 0.94);
   border-radius: 14px;
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
@@ -793,6 +807,144 @@
   color: #64748b;
   text-align: center;
   padding: 8px 4px 2px;
+}
+
+.upload-panel__layers {
+  display: grid;
+  gap: 8px;
+}
+
+.upload-panel__layers-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.upload-panel__layers-header strong {
+  min-width: 26px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+}
+
+.upload-panel__table-wrap {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  border-radius: 12px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.upload-panel__table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.upload-panel__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  table-layout: fixed;
+}
+
+.upload-panel__table th:nth-child(1),
+.upload-panel__table td:nth-child(1) {
+  width: 34px;
+}
+
+.upload-panel__table th:nth-child(2),
+.upload-panel__table td:nth-child(2) {
+  width: 48px;
+}
+
+.upload-panel__table th:nth-child(3),
+.upload-panel__table td:nth-child(3) {
+  width: 44px;
+}
+
+.upload-panel__table th:nth-child(4),
+.upload-panel__table td:nth-child(4) {
+  width: 130px;
+}
+
+.upload-panel__table th:nth-child(5),
+.upload-panel__table td:nth-child(5) {
+  width: 45px;
+}
+
+.upload-panel__table th:nth-child(6),
+.upload-panel__table td:nth-child(6) {
+  width: 48px;
+}
+
+.upload-panel__table th:nth-child(7),
+.upload-panel__table td:nth-child(7) {
+  width: 70px;
+}
+
+.upload-panel__table th,
+.upload-panel__table td {
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  text-align: left;
+  vertical-align: top;
+}
+
+.upload-panel__table th {
+  position: sticky;
+  top: 0;
+  background: rgba(248, 250, 252, 0.98);
+  color: #64748b;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.upload-panel__row--muted {
+  opacity: 0.58;
+}
+
+.upload-panel__layer-name,
+.upload-panel__layer-date {
+  display: block;
+}
+
+.upload-panel__layer-name {
+  max-width: 130px;
+  overflow: hidden;
+  color: #0f172a;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-panel__color {
+  width: 30px;
+  height: 26px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.upload-panel__layer-date {
+  color: #64748b;
+  font-size: 10px;
+}
+
+.upload-panel__delete {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #b91c1c;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .routes-box__info-scroll,

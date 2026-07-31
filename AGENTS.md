@@ -9,6 +9,7 @@ This project is a web application for planning and optimizing routes between Poi
 The application allows users to:
 
 - Import PDVs from Excel.
+- Load multiple Excel files as independent map layers.
 - Display PDVs on an interactive map.
 - Generate optimized visit routes.
 - Calculate travel distance and duration using OSRM.
@@ -133,23 +134,37 @@ Use this first before searching the whole repo.
 
 ## Current Frontend Components
 
-- `routes.client/src/components/MapView.tsx` - Leaflet map, clustering, draw selection, zoom controls.
-- `routes.client/src/components/UploadPanel.tsx` - Excel upload panel.
+- `routes.client/src/components/MapView.tsx` - Leaflet map, clustering, draw selection, route creation/restart, layer-colored markers.
+- `routes.client/src/components/UploadPanel.tsx` - Excel upload panel and layers table (visibility, active layer, color, delete).
 - `routes.client/src/components/FileSummaryPanel.tsx` - compact file summary card.
-- `routes.client/src/components/RoutesPanel.tsx` - routes list and route info/edit panel.
+- `routes.client/src/components/RoutesPanel.tsx` - routes list and route info/edit panel, including route show/hide.
 - `routes.client/src/hooks/useExcelUpload.ts` - upload state and result handling.
 - `routes.client/src/services/excelService.ts` - Excel upload request to backend.
+- `routes.client/src/services/workspaceStorage.ts` - local workspace storage and V1 -> V2 migration; currently disabled by `ENABLE_WORKSPACE_PERSISTENCE` in `App.tsx`.
+
+## Current Frontend Rules
+
+- Each uploaded Excel becomes an `ExcelLayer` with `id`, `name`, `visible`, `color` and `pdvKeys`.
+- Exact duplicate PDVs are stored once visually by key `pdv-latitude-longitude`, but can belong to several layers.
+- The active layer controls where new routes are created. Showing a hidden layer makes it active; hiding the active layer selects another available layer.
+- Visible layers control PDV markers. Route rendering and the routes panel show only routes associated with the active layer.
+- Layer color controls free markers and numbered route markers. Route color controls only the route polyline/direction line.
+- OSRM responses do not preserve frontend metadata; after `optimizeRoute`, rehydrate ordered PDVs from the original selected markers to keep `layerId`, `layerColor` and `layerNames`.
+- `MapView` receives visible `routes` for rendering and `allRoutes` for internal draw/restart context. Do not use only visible routes for draw bookkeeping.
+- Local workspace persistence is implemented but paused with `ENABLE_WORKSPACE_PERSISTENCE = false` in `routes.client/src/App.tsx`.
 
 ## Change Guide
 
 - Excel upload request or payload shape -> `routes.client/src/services/excelService.ts`, `routes.Server/Controllers/ExcelController.cs`, `routes.Server/Services/ExcelService.cs`, `routes.Server/DTOs/`.
 - Map rendering, clusters, selection, draw tools, zoom placement -> `routes.client/src/components/MapView.tsx`.
-- Route list/search -> `routes.client/src/components/RoutesPanel.tsx`.
-- Route info/edit and colors -> `routes.client/src/components/RoutesPanel.tsx` and `routes.client/src/App.css`.
-- Upload UI -> `routes.client/src/components/UploadPanel.tsx`.
+- Layer state, active layer, route visibility filtering, workspace flag -> `routes.client/src/App.tsx`.
+- Route list/search/show-hide -> `routes.client/src/components/RoutesPanel.tsx`.
+- Route info/edit and route line colors -> `routes.client/src/components/RoutesPanel.tsx`, `routes.client/src/components/MapView.tsx` and `routes.client/src/App.css`.
+- Upload UI and layer table -> `routes.client/src/components/UploadPanel.tsx`.
 - File summary -> `routes.client/src/components/FileSummaryPanel.tsx`.
 - Global layout or overlay positioning -> `routes.client/src/App.css`.
-- Shared data contracts -> `routes.client/src/types/index.ts` and matching backend DTOs.
+- Frontend layer/route contracts -> `routes.client/src/types/index.ts`.
+- Backend request/response contracts -> matching backend DTOs only when API payload changes.
 
 ## Do Not Search Blindly
 
