@@ -106,6 +106,12 @@ npm run dev
 - Tipos compartidos: `routes.client/src/types/index.ts`
 - Persistencia local: `routes.client/src/services/workspaceStorage.ts` y flag `ENABLE_WORKSPACE_PERSISTENCE` en `routes.client/src/App.tsx`
 
+## Lógica clave del frontend
+- `App.tsx`: estado de capas/rutas, capa activa, conteos, visibilidad y relación `route.layerIds`.
+- `MapView.tsx`: creación/reinicio de rutas, draw, `allRoutes` interno y rehidratado de PDV tras OSRM.
+- `UploadPanel.tsx`: acciones de capa visible/activa, color y eliminación.
+- `RoutesPanel.tsx`: mostrar/ocultar rutas y edición de nombre/color de línea.
+
 ## Convenciones de desarrollo
 - Mantener texto visible en español
 - Cambios pequeños y localizados

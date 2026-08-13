@@ -3,6 +3,8 @@ interface FileSummaryPanelProps {
   collapsed?: boolean
 }
 
+// Muestra el resumen rápido del archivo cargado.
+// Se llama desde `routes.client/src/App.tsx` en `<FileSummaryPanel />`.
 export function FileSummaryPanel({ totalRows, collapsed = false }: FileSummaryPanelProps) {
   return (
     <aside className={`file-summary ${collapsed ? 'is-hidden' : ''}`} aria-label="Resumen del archivo">

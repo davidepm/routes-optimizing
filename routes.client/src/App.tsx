@@ -5,6 +5,7 @@ import { MapView } from './components/MapView'
 import { FileSummaryPanel } from './components/FileSummaryPanel'
 import { RoutesInfoPanel, RoutesListPanel } from './components/RoutesPanel'
 import { optimizeRoute } from './services/routesService'
+import { exportRoutesToExcel } from './services/routesExportService'
 import { loadWorkspace, saveWorkspace } from './services/workspaceStorage'
 import type { DrawnRoute, ExcelLayer, MapFocusRequest, PdvMarker } from './types'
 import './App.css'
@@ -88,6 +89,7 @@ function filterRouteByMarkerKeys(route: DrawnRoute, markerKeys: Set<string>) {
     markers: nextMarkers,
     excludedMarkers: nextExcludedMarkers,
     path: hasSameActiveMarkers ? route.path : nextMarkers.map((marker) => ({ latitude: marker.latitude, longitude: marker.longitude })),
+    legs: hasSameActiveMarkers ? route.legs : [],
     totalDistanceMeters: hasSameActiveMarkers ? route.totalDistanceMeters : 0,
     totalDurationSeconds: hasSameActiveMarkers ? route.totalDurationSeconds : 0,
   }
@@ -146,6 +148,7 @@ async function recalculateRoute(route: DrawnRoute, nextMarkers: PdvMarker[], nex
       markers: [],
       excludedMarkers: nextExcludedMarkers,
       path: [],
+      legs: [],
       totalDistanceMeters: 0,
       totalDurationSeconds: 0,
     }
@@ -159,6 +162,7 @@ async function recalculateRoute(route: DrawnRoute, nextMarkers: PdvMarker[], nex
       markers: nextMarkers,
       excludedMarkers: nextExcludedMarkers,
       path: nextMarkers.map((marker) => ({ latitude: marker.latitude, longitude: marker.longitude })),
+      legs: [],
       totalDistanceMeters: 0,
       totalDurationSeconds: 0,
     }
@@ -169,6 +173,7 @@ async function recalculateRoute(route: DrawnRoute, nextMarkers: PdvMarker[], nex
     markers: hydrateOptimizedMarkers(result.orderedPdvs, nextMarkers),
     excludedMarkers: nextExcludedMarkers,
     path: result.path,
+    legs: result.legs,
     totalDistanceMeters: result.totalDistanceMeters,
     totalDurationSeconds: result.totalDurationSeconds,
   }
@@ -410,6 +415,10 @@ function App() {
     setRoutes((currentRoutes) => currentRoutes.filter((route) => route.id !== routeId))
   }
 
+  const handleRoutesExport = () => {
+    exportRoutesToExcel(activeLayerRoutes)
+  }
+
   const handleRouteMarkerToggle = async (routeId: string, marker: PdvMarker) => {
     const route = routes.find((item) => item.id === routeId)
     if (!route) {
@@ -517,6 +526,7 @@ function App() {
           onRouteUpdate={handleRouteUpdate}
           onRouteVisibilityChange={handleRouteVisibilityChange}
           onRouteDelete={handleRouteDelete}
+          onRoutesExport={handleRoutesExport}
         />
       </div>
     </div>

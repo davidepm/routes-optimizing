@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "LPoOrADrNPikck3fKYBNlZpni7Jsg8pJJ/t0pdvkLU0=",
+  "Hash": "pregTCYi9UyRFbClm+6MInr8XFVBizB7+P6ViJPVQbk=",
   "Source": "routes.Server",
   "BasePath": "_content/routes.Server",
   "Mode": "Default",
@@ -11,10 +11,10 @@
       "Version": 2,
       "Source": "routes.client",
       "GetPublishAssetsTargets": "GetCurrentProjectPublishStaticWebAssetItems",
-      "AdditionalPublishProperties": "Configuration=Debug;Platform=AnyCPU",
+      "AdditionalPublishProperties": "",
       "AdditionalPublishPropertiesToRemove": "WebPublishProfileFile;TargetFramework;RuntimeIdentifier;SelfContained",
       "GetBuildAssetsTargets": "GetCurrentProjectBuildStaticWebAssetItems",
-      "AdditionalBuildProperties": "Configuration=Debug;Platform=AnyCPU",
+      "AdditionalBuildProperties": "",
       "AdditionalBuildPropertiesToRemove": "WebPublishProfileFile;TargetFramework;RuntimeIdentifier;SelfContained"
     }
   ],

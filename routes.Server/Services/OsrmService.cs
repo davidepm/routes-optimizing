@@ -54,7 +54,8 @@ namespace routes.Server.Services
                 {
                     Success = true,
                     OrderedPdvs = [onlyPoint],
-                    Path = [new RouteGeometryPointDto { Latitude = onlyPoint.Latitude, Longitude = onlyPoint.Longitude }]
+                    Path = [new RouteGeometryPointDto { Latitude = onlyPoint.Latitude, Longitude = onlyPoint.Longitude }],
+                    Legs = []
                 };
             }
 
@@ -65,6 +66,7 @@ namespace routes.Server.Services
                 var matrix = await GetMatrixAsync(coordinates, cancellationToken);
                 var orderedIndices = BuildNearestNeighborOrder(matrix, coordinates, ResolveStartIndex(pdvs, startMarker, startIndex));
                 var orderedPdvs = orderedIndices.Select(index => pdvs[index]).ToList();
+                var legs = BuildRouteLegs(matrix, pdvs, orderedIndices);
                 var totals = CalculateTotals(matrix, orderedIndices);
                 var route = await TryGetRouteAsync(orderedPdvs, cancellationToken);
                 var hasRouteGeometry = route?.Path is { Count: > 0 };
@@ -78,6 +80,7 @@ namespace routes.Server.Services
                         Latitude = pdv.Latitude,
                         Longitude = pdv.Longitude
                     }).ToList(),
+                    Legs = legs,
                     TotalDistanceMeters = route?.DistanceMeters ?? totals.DistanceMeters,
                     TotalDurationSeconds = route?.DurationSeconds ?? totals.DurationSeconds
                 };
@@ -272,6 +275,32 @@ namespace routes.Server.Services
             }
 
             return (distanceMeters, durationSeconds);
+        }
+
+        // Detalla cada tramo entre PDV consecutivos con distancia y duración; se exporta al Excel del frontend.
+        private List<RouteLegDto> BuildRouteLegs(OsrmMatrix matrix, IReadOnlyList<PdvDto> pdvs, IReadOnlyList<int> orderedIndices)
+        {
+            var legs = new List<RouteLegDto>(Math.Max(0, orderedIndices.Count - 1));
+
+            for (var i = 0; i < orderedIndices.Count - 1; i++)
+            {
+                var fromIndex = orderedIndices[i];
+                var toIndex = orderedIndices[i + 1];
+                var distanceMeters = matrix.Distances[fromIndex][toIndex]
+                    ?? HaversineDistanceMeters(matrix.Coordinates[fromIndex], matrix.Coordinates[toIndex]);
+
+                legs.Add(new RouteLegDto
+                {
+                    FromOrder = i + 1,
+                    ToOrder = i + 2,
+                    FromPdv = pdvs[fromIndex],
+                    ToPdv = pdvs[toIndex],
+                    DistanceMeters = distanceMeters,
+                    DurationSeconds = matrix.Durations[fromIndex][toIndex] ?? EstimateDurationSeconds(distanceMeters)
+                });
+            }
+
+            return legs;
         }
 
         // Calcula distancia en línea recta entre dos coordenadas; usado como fallback interno.

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("routes.Server")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+e7d2163163ba2fcbd3a630c6dc5b2533b7aff2cf")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+379dd21ee7c8b8be24295234fdfa8c0419921d6f")]
 [assembly: System.Reflection.AssemblyProductAttribute("routes.Server")]
 [assembly: System.Reflection.AssemblyTitleAttribute("routes.Server")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

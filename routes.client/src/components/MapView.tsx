@@ -30,6 +30,8 @@ interface RouteDraft {
   existingRoute?: DrawnRoute
 }
 
+// Ajusta el mapa a los PDV visibles cuando cambia la llave de enfoque.
+// Se usa dentro de `MapViewComponent`.
 function FitBounds({ markers, fitBoundsKey }: { markers: PdvMarker[]; fitBoundsKey: number }) {
   const map = useMap()
   const fitted = useRef(false)
@@ -53,6 +55,8 @@ function FitBounds({ markers, fitBoundsKey }: { markers: PdvMarker[]; fitBoundsK
   return null
 }
 
+// Convierte una ruta en puntos para enfocar el mapa.
+// Se usa desde `FocusMapTarget`.
 function getRouteFocusPoints(route: DrawnRoute) {
   const markerPoints = [...route.markers, ...route.excludedMarkers].map(
     (marker) => [marker.latitude, marker.longitude] as [number, number],
@@ -65,6 +69,8 @@ function getRouteFocusPoints(route: DrawnRoute) {
   return markerPoints
 }
 
+// Lleva el mapa al marker o ruta solicitada desde la UI.
+// Se llama desde `MapViewComponent` en este archivo.
 function FocusMapTarget({ routes, focusRequest }: { routes: DrawnRoute[]; focusRequest?: MapFocusRequest | null }) {
   const map = useMap()
 
@@ -110,6 +116,8 @@ interface FreeMarkerPopupProps {
   onStartRoute: (startMarker: PdvMarker) => void
 }
 
+// Crea un icono de cluster para PDV agrupados.
+// Se usa dentro de `MarkerLayer`.
 function createClusterIcon(count: string | number) {
   return L.divIcon({
     html: `<span class="map-cluster-icon__count">${count}</span>`,
@@ -118,6 +126,8 @@ function createClusterIcon(count: string | number) {
   })
 }
 
+// Crea el pin de una capa Excel sin número de ruta.
+// Se usa en `MarkerLayer`.
 function createLayerMarkerIcon(color: string) {
   return L.divIcon({
     html: `
@@ -132,6 +142,8 @@ function createLayerMarkerIcon(color: string) {
   })
 }
 
+// Crea el pin numerado para marcar el orden de una ruta.
+// Se usa en `RouteMarkerLayer`.
 function createRouteMarkerIcon(color: string, label: number) {
   return L.divIcon({
     html: `
@@ -147,10 +159,14 @@ function createRouteMarkerIcon(color: string, label: number) {
   })
 }
 
+// Genera una llave estable para comparar PDV por ubicación y nombre.
+// Se usa en varios flujos de mapa y rutas.
 function getMarkerKey(marker: PdvMarker) {
   return `${marker.pdv}-${marker.latitude}-${marker.longitude}`
 }
 
+// Rehidrata los metadatos originales luego de ordenar PDV por OSRM.
+// Se llama desde `optimizeRouteDraft`, `restartRouteOrder` y `createRouteFromMarker`.
 function hydrateOptimizedMarkers(orderedMarkers: PdvMarker[], sourceMarkers: PdvMarker[]) {
   const sourceMarkersByKey = new Map(sourceMarkers.map((marker) => [getMarkerKey(marker), marker]))
 
@@ -160,14 +176,20 @@ function hydrateOptimizedMarkers(orderedMarkers: PdvMarker[], sourceMarkers: Pdv
   }))
 }
 
+// Devuelve los IDs de capa presentes en una lista de markers.
+// Se usa para asociar rutas con la capa activa.
 function getMarkerLayerIds(markers: PdvMarker[]) {
   return [...new Set(markers.map((marker) => marker.layerId).filter((layerId): layerId is string => Boolean(layerId)))]
 }
 
+// Detecta abortos de peticiones para evitar mostrar errores falsos.
+// Se usa en el flujo de creación y reinicio de rutas.
 function isAbortError(error: unknown) {
   return error instanceof DOMException && error.name === 'AbortError'
 }
 
+// Muestra un alerta de carga mientras corre una operación de ruta.
+// Se usa en `optimizeRouteDraft` y `createRouteFromMarker`.
 async function withRouteLoadingAlert<T>(title: string, action: () => Promise<T>) {
   void Swal.fire({
     title,
@@ -187,15 +209,21 @@ async function withRouteLoadingAlert<T>(title: string, action: () => Promise<T>)
   }
 }
 
+// Crea el ID de una ruta manual nueva.
+// Se usa en `createRouteFromMarker`.
 function createManualRouteId() {
   return `manual-${crypto.randomUUID()}`
 }
 
+// Devuelve los markers que todavía no pertenecen a ninguna ruta.
+// Se usa en los flujos de creación y reinicio de rutas.
 function getUnassignedMarkers(markers: PdvMarker[], routes: DrawnRoute[]) {
   const assignedMarkerKeys = new Set(routes.flatMap((route) => route.markers.map(getMarkerKey)))
   return markers.filter((marker) => !assignedMarkerKeys.has(getMarkerKey(marker)))
 }
 
+// Obtiene las llaves internas de capas dibujadas en el mapa.
+// Se usa para sincronizar rutas con las figuras dibujadas.
 function getDrawnLayerIds(drawnItems: L.FeatureGroup) {
   return new Set(
     drawnItems
@@ -204,6 +232,8 @@ function getDrawnLayerIds(drawnItems: L.FeatureGroup) {
   )
 }
 
+// Verifica si dos rutas tienen exactamente el mismo conjunto de markers.
+// Se usa para reutilizar rutas ya optimizadas.
 function hasSameMarkerSet(left: PdvMarker[], right: PdvMarker[]) {
   if (left.length !== right.length) {
     return false
@@ -213,6 +243,8 @@ function hasSameMarkerSet(left: PdvMarker[], right: PdvMarker[]) {
   return right.every((marker) => leftKeys.has(getMarkerKey(marker)))
 }
 
+// Separa los PDV seleccionados entre activos y excluidos.
+// Se usa al reconstruir rutas desde formas dibujadas.
 function partitionSelectedMarkers(selected: PdvMarker[], excludedMarkers: PdvMarker[]) {
   const excludedKeys = new Set(excludedMarkers.map(getMarkerKey))
 
@@ -222,6 +254,8 @@ function partitionSelectedMarkers(selected: PdvMarker[], excludedMarkers: PdvMar
   }
 }
 
+// Muestra el popup de un PDV libre antes de crear ruta.
+// Se renderiza desde `MarkerLayer`.
 function FreeMarkerPopup({ marker, onStartRoute }: FreeMarkerPopupProps) {
   return (
     <div className="map-marker-popup">
@@ -246,6 +280,8 @@ function FreeMarkerPopup({ marker, onStartRoute }: FreeMarkerPopupProps) {
   )
 }
 
+// Muestra el popup de un PDV que ya pertenece a una ruta.
+// Se renderiza desde `RouteMarkerLayer`.
 function MarkerPopup({
   marker,
   routeName,
@@ -282,6 +318,8 @@ function MarkerPopup({
   )
 }
 
+// Comprueba si un marker cae dentro de la capa dibujada por el usuario.
+// Se usa en `collectSelectedMarkers`.
 function isMarkerInsideLayer(marker: PdvMarker, layer: L.Layer) {
   const point = L.latLng(marker.latitude, marker.longitude)
 
@@ -328,10 +366,14 @@ function isMarkerInsideLayer(marker: PdvMarker, layer: L.Layer) {
   return true
 }
 
+// Filtra los markers que sí quedaron dentro de una forma dibujada.
+// Se usa en `buildRouteDrafts`.
 function collectSelectedMarkers(markers: PdvMarker[], layer: L.Layer) {
   return markers.filter((marker) => isMarkerInsideLayer(marker, layer))
 }
 
+// Convierte cada capa dibujada en un borrador de ruta.
+// Se llama desde `DrawSelectionControl`.
 function buildRouteDrafts(markers: PdvMarker[], drawnItems: L.FeatureGroup, existingRoutes: DrawnRoute[]): RouteDraft[] {
   const routes: RouteDraft[] = []
 
@@ -362,6 +404,8 @@ function buildRouteDrafts(markers: PdvMarker[], drawnItems: L.FeatureGroup, exis
   return routes
 }
 
+// Optimiza una ruta ya armada y conserva sus metadatos.
+// Se usa desde el control de dibujo y desde el flujo de creación manual.
 async function optimizeRouteDraft(route: RouteDraft, signal?: AbortSignal): Promise<DrawnRoute> {
   if (
     route.existingRoute
@@ -375,6 +419,7 @@ async function optimizeRouteDraft(route: RouteDraft, signal?: AbortSignal): Prom
     return {
       ...route,
       path: [],
+      legs: [],
       totalDistanceMeters: 0,
       totalDurationSeconds: 0,
     }
@@ -390,6 +435,7 @@ async function optimizeRouteDraft(route: RouteDraft, signal?: AbortSignal): Prom
         latitude: marker.latitude,
         longitude: marker.longitude,
       })),
+      legs: [],
       totalDistanceMeters: 0,
       totalDurationSeconds: 0,
     }
@@ -400,18 +446,23 @@ async function optimizeRouteDraft(route: RouteDraft, signal?: AbortSignal): Prom
     markers: hydrateOptimizedMarkers(result.orderedPdvs, route.markers),
     excludedMarkers: route.excludedMarkers,
     path: result.path,
+    legs: result.legs,
     totalDistanceMeters: result.totalDistanceMeters,
     totalDurationSeconds: result.totalDurationSeconds,
   }
 }
 
+// Pinta PDV libres o agrupados en el mapa.
+// Se llama desde `MapViewComponent`.
 function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProps) {
   const map = useMap()
+  // Guarda el zoom y bounds actuales para recalcular clusters visibles.
   const [viewState, setViewState] = useState(() => ({
     bounds: map.getBounds(),
     zoom: map.getZoom(),
   }))
 
+  // Excluye del mapa los markers que ya están en una ruta.
   const routedKeys = useMemo(() => {
     const keys = new Set<string>()
 
@@ -424,6 +475,7 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
     return keys
   }, [routes])
 
+  // Convierte los markers a features geojson para clustering.
   const points = useMemo(
     () =>
       markers.map((marker) => ({
@@ -437,6 +489,7 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
     [markers],
   )
 
+  // Construye el índice de clusters solo si está habilitado.
   const clusterIndex = useMemo(() => {
     if (!cluster || points.length === 0) {
       return null
@@ -448,6 +501,7 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
     }).load(points)
   }, [cluster, points])
 
+  // Mantiene el estado visible del mapa sincronizado con Leaflet.
   useEffect(() => {
     const updateViewState = () => {
       setViewState({
@@ -464,6 +518,7 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
     }
   }, [map, markers])
 
+  // Calcula qué clusters o markers entran en la vista actual.
   const visibleFeatures = useMemo(() => {
     if (!clusterIndex) {
       return null
@@ -548,6 +603,8 @@ function MarkerLayer({ markers, cluster, routes, onStartRoute }: MarkerLayerProp
   )
 }
 
+// Dibuja las líneas de cada ruta optimizada.
+// Se llama desde `MapViewComponent`.
 function RouteLayer({ routes }: { routes: DrawnRoute[] }) {
   return (
     <>
@@ -572,6 +629,8 @@ function RouteLayer({ routes }: { routes: DrawnRoute[] }) {
   )
 }
 
+// Dibuja los markers numerados de cada ruta.
+// Se llama desde `MapViewComponent`.
 function RouteMarkerLayer({
   routes,
   activeLayerId,
@@ -606,6 +665,8 @@ function RouteMarkerLayer({
   )
 }
 
+// Reordena una ruta usando el marker inicial elegido por el usuario.
+// Se llama desde `MarkerPopup`.
 async function restartRouteOrder(
   routeId: string,
   startMarker: PdvMarker,
@@ -634,6 +695,7 @@ async function restartRouteOrder(
             ...item,
             markers: hydrateOptimizedMarkers(result.orderedPdvs, route.markers),
             path: result.path,
+            legs: result.legs,
             totalDistanceMeters: result.totalDistanceMeters,
             totalDurationSeconds: result.totalDurationSeconds,
           }
@@ -642,6 +704,8 @@ async function restartRouteOrder(
   )
 }
 
+// Pide cuántos PDV tendrá la ruta nueva.
+// Se usa en `handleStartRoute`.
 async function requestRouteSize(maxMarkers: number) {
   const result = await Swal.fire({
     title: 'Crear ruta',
@@ -678,6 +742,8 @@ async function requestRouteSize(maxMarkers: number) {
   return Number(result.value)
 }
 
+// Crea una ruta manual desde un marker inicial.
+// Se usa en `MapViewComponent` cuando el usuario pulsa "Iniciar".
 async function createRouteFromMarker(
   startMarker: PdvMarker,
   requestedCount: number,
@@ -713,6 +779,7 @@ async function createRouteFromMarker(
     path: routeResult.success
       ? routeResult.path
       : hydratedSelectedMarkers.map((marker) => ({ latitude: marker.latitude, longitude: marker.longitude })),
+    legs: routeResult.success ? routeResult.legs : [],
     totalDistanceMeters: routeResult.success ? routeResult.totalDistanceMeters : 0,
     totalDurationSeconds: routeResult.success ? routeResult.totalDurationSeconds : 0,
   } satisfies DrawnRoute
@@ -724,8 +791,11 @@ interface DrawSelectionControlProps {
   onRoutesChange?: (routes: DrawnRoute[]) => void
 }
 
+// Controla las herramientas de dibujo para crear o actualizar rutas.
+// Se monta desde `MapViewComponent`.
 function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelectionControlProps) {
   const map = useMap()
+  // Guarda la capa dibujada para volver a calcular rutas cuando cambie algo.
   const drawnItemsRef = useRef<L.FeatureGroup | null>(null)
   const markersRef = useRef(markers)
   const routesRef = useRef(routes)
@@ -733,10 +803,12 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
   const requestGenerationRef = useRef(0)
   const optimizationAbortRef = useRef<AbortController | null>(null)
 
+  // Mantiene referencias vivas para evitar cierres con datos viejos.
   useEffect(() => {
     markersRef.current = markers
   }, [markers])
 
+  // Instala el control de dibujo y rehace rutas cuando el usuario dibuja.
   useEffect(() => {
     routesRef.current = routes
   }, [routes])
@@ -750,6 +822,7 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
     drawnItemsRef.current = drawnItems
     map.addLayer(drawnItems)
 
+    // Reconstruye rutas desde las formas dibujadas y notifica al padre.
     const notifyRoutes = async () => {
       if (!onRoutesChangeRef.current) {
         return
@@ -812,15 +885,18 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
 
     map.addControl(drawControl)
 
+    // Agrega la nueva figura al grupo dibujado y recalcula rutas.
     const handleCreated = (event: L.LeafletEvent & { layer: L.Layer }) => {
       drawnItems.addLayer(event.layer)
       void notifyRoutes()
     }
 
+    // Recalcula rutas cuando el usuario edita una figura existente.
     const handleEdited = () => {
       void notifyRoutes()
     }
 
+    // Recalcula rutas cuando el usuario borra una figura.
     const handleDeleted = () => {
       void notifyRoutes()
     }
@@ -891,13 +967,19 @@ function DrawSelectionControl({ markers, routes, onRoutesChange }: DrawSelection
   return null
 }
 
+// Ensambla el mapa completo con capas, rutas y controles.
+// Se llama desde `routes.client/src/App.tsx` en `<MapView />`.
 function MapViewComponent({ markers, cluster = true, routes, allRoutes, activeLayerId, fitBoundsKey = 0, focusRequest, onRoutesChange }: MapViewProps) {
+  // Usa todas las rutas cuando existen para no perder contexto de dibujo.
   const routeContext = allRoutes ?? routes
+  // Evita que una ruta reiniciada sobrescriba una más reciente.
   const restartGenerationRef = useRef(0)
   const restartAbortRef = useRef<AbortController | null>(null)
   const createGenerationRef = useRef(0)
   const createAbortRef = useRef<AbortController | null>(null)
 
+  // Reordena la ruta elegida desde un marker inicial distinto.
+  // Se dispara desde `RouteMarkerLayer`.
   const handleRestartRoute = async (routeId: string, startMarker: PdvMarker) => {
     const generation = restartGenerationRef.current + 1
     restartGenerationRef.current = generation
@@ -924,6 +1006,8 @@ function MapViewComponent({ markers, cluster = true, routes, allRoutes, activeLa
     })
   }
 
+  // Crea una ruta nueva a partir de un PDV libre.
+  // Se dispara desde `MarkerLayer`.
   const handleStartRoute = async (startMarker: PdvMarker) => {
     const availableMarkers = getUnassignedMarkers(markers, routes)
 
@@ -1007,6 +1091,8 @@ function MapViewComponent({ markers, cluster = true, routes, allRoutes, activeLa
   )
 }
 
+// Agrega el control de zoom de Leaflet en la esquina inferior derecha.
+// Se monta desde `MapViewComponent`.
 function ZoomControl() {
   const map = useMap()
 
@@ -1022,6 +1108,8 @@ function ZoomControl() {
   return null
 }
 
+// Sincroniza el color de las figuras dibujadas con la ruta activa.
+// Se usa dentro del flujo de dibujo de `DrawSelectionControl`.
 function syncRouteStyles(routes: DrawnRoute[], drawnItems: L.FeatureGroup) {
   drawnItems.eachLayer((layer) => {
     const routeId = String(L.stamp(layer))
@@ -1040,4 +1128,5 @@ function syncRouteStyles(routes: DrawnRoute[], drawnItems: L.FeatureGroup) {
   })
 }
 
+// Exporta el mapa principal que consume `routes.client/src/App.tsx`.
 export const MapView = memo(MapViewComponent)

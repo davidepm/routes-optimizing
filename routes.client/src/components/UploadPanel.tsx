@@ -42,18 +42,26 @@ export function UploadPanel({
 }: UploadPanelProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
+  // Lee el Excel seleccionado y lo pasa al padre.
+  // Se usa desde `routes.client/src/App.tsx` en `<UploadPanel />`.
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] ?? null
     onFileChange(file)
   }
 
+  // Limpia el input cuando el archivo ya no existe en el estado.
+  // Se ejecuta dentro de `routes.client/src/components/UploadPanel.tsx`.
   useEffect(() => {
     if (!selectedFile && fileInputRef.current) {
       fileInputRef.current.value = ''
     }
   }, [selectedFile])
 
+  // Indica si ya hay PDV cargados para habilitar acciones del panel.
   const hasMarkers = markersCount > 0
+
+  // Formatea la fecha de la capa para la tabla de archivos.
+  // Se usa solo en esta vista de `UploadPanel`.
   const formatLayerDate = (value: string) => new Intl.DateTimeFormat('es', {
     day: '2-digit',
     month: '2-digit',

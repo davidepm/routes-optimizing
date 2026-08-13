@@ -34,6 +34,7 @@ export interface DrawnRoute {
   markers: PdvMarker[]
   excludedMarkers: PdvMarker[]
   path: RoutePoint[]
+  legs: RouteLeg[]
   totalDistanceMeters: number
   totalDurationSeconds: number
 }
@@ -41,6 +42,15 @@ export interface DrawnRoute {
 export interface RoutePoint {
   latitude: number
   longitude: number
+}
+
+export interface RouteLeg {
+  fromOrder: number
+  toOrder: number
+  fromPdv: PdvMarker | null
+  toPdv: PdvMarker | null
+  distanceMeters: number
+  durationSeconds: number
 }
 
 export type MapFocusRequest =
@@ -59,6 +69,7 @@ export interface OptimizeRouteResponse {
   success: boolean
   orderedPdvs: PdvMarker[]
   path: RoutePoint[]
+  legs: RouteLeg[]
   totalDistanceMeters: number
   totalDurationSeconds: number
   error?: string

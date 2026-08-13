@@ -8,6 +8,7 @@ function buildEmptyResponse(error?: string): OptimizeRouteResponse {
     success: false,
     orderedPdvs: [],
     path: [],
+    legs: [],
     totalDistanceMeters: 0,
     totalDurationSeconds: 0,
     error,

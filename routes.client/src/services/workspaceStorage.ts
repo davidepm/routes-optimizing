@@ -1,4 +1,4 @@
-import type { DrawnRoute, ExcelLayer, PdvMarker, PersistedWorkspace, PersistedWorkspaceV1, PersistedWorkspaceV2, RoutePoint } from '../types'
+import type { DrawnRoute, ExcelLayer, PdvMarker, PersistedWorkspace, PersistedWorkspaceV1, PersistedWorkspaceV2, RouteLeg, RoutePoint } from '../types'
 
 const DB_NAME = 'routes-workspace-db'
 const DB_VERSION = 1
@@ -65,6 +65,16 @@ function isRoutePoint(value: unknown): value is RoutePoint {
     && typeof value.longitude === 'number'
 }
 
+function isRouteLeg(value: unknown): value is RouteLeg {
+  return isObject(value)
+    && typeof value.fromOrder === 'number'
+    && typeof value.toOrder === 'number'
+    && (value.fromPdv === null || isPdvMarker(value.fromPdv))
+    && (value.toPdv === null || isPdvMarker(value.toPdv))
+    && typeof value.distanceMeters === 'number'
+    && typeof value.durationSeconds === 'number'
+}
+
 function isDrawnRoute(value: unknown): value is DrawnRoute {
   return isObject(value)
     && typeof value.id === 'string'
@@ -76,6 +86,7 @@ function isDrawnRoute(value: unknown): value is DrawnRoute {
     && value.excludedMarkers.every(isPdvMarker)
     && Array.isArray(value.path)
     && value.path.every(isRoutePoint)
+    && (value.legs === undefined || (Array.isArray(value.legs) && value.legs.every(isRouteLeg)))
     && typeof value.totalDistanceMeters === 'number'
     && typeof value.totalDurationSeconds === 'number'
 }
@@ -129,6 +140,7 @@ function migrateWorkspaceV1(workspace: PersistedWorkspaceV1): PersistedWorkspace
       : [],
     routes: workspace.routes.map((route) => ({
       ...route,
+      legs: route.legs ?? [],
       layerIds: route.layerIds ?? (workspace.markers.length > 0 ? [layerId] : []),
     })),
     activeLayerId: workspace.markers.length > 0 ? layerId : undefined,
@@ -148,6 +160,7 @@ function normalizeWorkspaceV2(workspace: PersistedWorkspaceV2): PersistedWorkspa
     })),
     routes: workspace.routes.map((route) => ({
       ...route,
+      legs: route.legs ?? [],
       visible: route.visible ?? true,
     })),
     activeLayerId: typeof workspace.activeLayerId === 'string'

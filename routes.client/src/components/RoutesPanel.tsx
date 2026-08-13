@@ -21,16 +21,23 @@ interface RoutesInfoPanelProps {
   onRouteUpdate: (routeId: string, updates: Partial<Pick<DrawnRoute, 'name' | 'color'>>) => void
   onRouteVisibilityChange: (routeId: string, visible: boolean) => void
   onRouteDelete: (routeId: string) => void
+  onRoutesExport: () => void
 }
 
+// Filtra rutas que realmente tienen puntos para mostrar.
+// Se usa dentro de `RoutesListPanel` y `RoutesInfoPanel`.
 function useAvailableRoutes(routes: DrawnRoute[]) {
   return useMemo(() => routes.filter((route) => route.markers.length + route.excludedMarkers.length > 0), [routes])
 }
 
+// Genera una llave estable para comparar PDV por nombre y coordenadas.
+// Se usa en `RoutesListPanel`.
 function getMarkerKey(marker: PdvMarker) {
   return `${marker.pdv}-${marker.latitude}-${marker.longitude}`
 }
 
+// Arma la tabla de puntos activos y excluidos de una ruta.
+// Se llama desde `RoutesListPanel` en este mismo archivo.
 function getRoutePdvRows(route: DrawnRoute) {
   return [
     ...route.markers.map((marker, index) => ({
@@ -46,6 +53,8 @@ function getRoutePdvRows(route: DrawnRoute) {
   ]
 }
 
+// Convierte metros a una etiqueta corta para la UI.
+// Se usa en `RoutesInfoPanel`.
 function formatDistance(meters: number) {
   if (meters >= 1000) {
     return `${(meters / 1000).toFixed(1)} km`
@@ -54,6 +63,8 @@ function formatDistance(meters: number) {
   return `${Math.round(meters)} m`
 }
 
+// Convierte segundos a una etiqueta breve de duración.
+// Se usa en `RoutesInfoPanel`.
 function formatDuration(seconds: number) {
   const totalMinutes = Math.round(seconds / 60)
 
@@ -67,6 +78,8 @@ function formatDuration(seconds: number) {
   return `${hours} h ${minutes} min`
 }
 
+// Lista y administra los PDV de la ruta activa.
+// Se llama desde `routes.client/src/App.tsx` en `<RoutesListPanel />`.
 export function RoutesListPanel({
   routes,
   activeRouteId,
@@ -77,11 +90,15 @@ export function RoutesListPanel({
   onMarkerFocus,
   onRouteMarkerToggle,
 }: RoutesListPanelProps) {
+  // Solo muestra rutas con contenido para evitar entradas vacías.
   const availableRoutes = useAvailableRoutes(routes)
+  // Ruta seleccionada para el listado; si no hay ID válido, toma la primera.
   const activeRoute = availableRoutes.find((route) => route.id === activeRouteId) ?? availableRoutes[0] ?? null
   const normalizedSearch = searchTerm.trim().toLowerCase()
+  // Marca el PDV que está siendo agregado o quitado en este momento.
   const [pendingMarkerKey, setPendingMarkerKey] = useState<string | null>(null)
 
+  // Filtra los puntos visibles según la ruta activa y el texto buscado.
   const visibleMarkers = useMemo(() => {
     if (!activeRoute) {
       return [] as ReturnType<typeof getRoutePdvRows>
@@ -206,6 +223,8 @@ export function RoutesListPanel({
   )
 }
 
+// Muestra el panel de detalle de rutas y permite editar o borrar.
+// Se llama desde `routes.client/src/App.tsx` en `<RoutesInfoPanel />`.
 export function RoutesInfoPanel({
   routes,
   activeRouteId,
@@ -214,20 +233,29 @@ export function RoutesInfoPanel({
   onRouteUpdate,
   onRouteVisibilityChange,
   onRouteDelete,
+  onRoutesExport,
 }: RoutesInfoPanelProps) {
   const availableRoutes = useAvailableRoutes(routes)
+  // Guarda la ruta que se está editando en el modal.
   const [editingRoute, setEditingRoute] = useState<DrawnRoute | null>(null)
+  // Nombre temporal mientras se edita la ruta.
   const [draftName, setDraftName] = useState('')
+  // Color temporal mientras se edita la ruta.
   const [draftColor, setDraftColor] = useState('#2563eb')
 
+  // Abre el editor con los datos actuales de la ruta.
+  // Se llama desde el botón `Editar` de `RoutesInfoPanel`.
   const openEditor = (route: DrawnRoute) => {
     setEditingRoute(route)
     setDraftName(route.name)
     setDraftColor(route.color)
   }
 
+  // Cierra el modal de edición sin guardar cambios.
   const closeEditor = () => setEditingRoute(null)
 
+  // Persiste nombre y color editados en la ruta activa.
+  // Se llama desde el botón `Guardar` del modal.
   const saveEditor = () => {
     if (!editingRoute) {
       return
@@ -247,6 +275,15 @@ export function RoutesInfoPanel({
           <h3 className="routes-card__title">Información de rutas</h3>
           <span className="routes-card__count">{availableRoutes.length}</span>
         </div>
+
+        <button
+          type="button"
+          className="routes-card__export"
+          disabled={availableRoutes.length === 0}
+          onClick={onRoutesExport}
+        >
+          Exportar Excel
+        </button>
 
         <div className="routes-card__info-scroll">
           {availableRoutes.length > 0 ? (
